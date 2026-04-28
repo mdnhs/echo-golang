@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Echo Demo</title>
+  <link rel="stylesheet" href="/ui/assets/style.css" />
+</head>
+<body>
+  <div class="auth-container">
+    <h1>Login</h1>
+    <div id="alert" class="alert"></div>
+    <form id="login-form">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" type="email" required value="john.doe@example.com" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" type="password" required value="11111111" />
+      </div>
+      <button type="submit" id="submit-btn">Sign in</button>
+    </form>
+    <p class="muted" style="margin-top:16px;">
+      No account? <a class="text-link" href="/ui/register.html">Register</a>
+    </p>
+  </div>
+
+  <script src="/ui/assets/api.js"></script>
+  <script>
+    if (tokens.access) window.location.href = "/ui/";
+    const form = document.getElementById("login-form");
+    const alertEl = document.getElementById("alert");
+    const btn = document.getElementById("submit-btn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert(alertEl);
+      btn.disabled = true;
+      try {
+        const data = await api.login(
+          document.getElementById("email").value,
+          document.getElementById("password").value
+        );
+        tokens.set(data.accessToken, data.refreshToken);
+        window.location.href = "/ui/";
+      } catch (err) {
+        showAlert(alertEl, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

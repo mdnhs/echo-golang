@@ -32,6 +32,12 @@ func ConfigureRoutes(handlers Handlers) *echo.Echo {
 		return c.NoContent(http.StatusOK)
 	})
 
+	// UI static files (browser template that consumes the API).
+	engine.Static("/ui", "web")
+	engine.GET("/", func(c echo.Context) error {
+		return c.Redirect(http.StatusFound, "/ui/")
+	})
+
 	api := engine.Group("", handlers.RequestLoggerMiddleware)
 
 	// Private API routes initialization.

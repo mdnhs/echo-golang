@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Posts — Echo Demo</title>
+  <link rel="stylesheet" href="/ui/assets/style.css" />
+</head>
+<body>
+  <nav class="nav">
+    <a href="/ui/" class="nav-brand">Echo Demo</a>
+    <div class="nav-links">
+      <a href="/swagger/index.html" target="_blank">Swagger</a>
+      <a href="#" id="logout">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div id="alert" class="alert"></div>
+
+    <section>
+      <h2>Create post</h2>
+      <div class="card">
+        <form id="create-form">
+          <div class="form-group">
+            <label for="title">Title</label>
+            <input id="title" type="text" required />
+          </div>
+          <div class="form-group">
+            <label for="content">Content</label>
+            <textarea id="content" required></textarea>
+          </div>
+          <button type="submit" id="create-btn">Publish</button>
+        </form>
+      </div>
+    </section>
+
+    <section style="margin-top:32px;">
+      <div class="section-title">
+        <h2 style="margin:0;">Posts</h2>
+        <button class="secondary" id="refresh-btn">Refresh</button>
+      </div>
+      <div id="posts"></div>
+    </section>
+  </div>
+
+  <script src="/ui/assets/api.js"></script>
+  <script>
+    requireAuth();
+
+    const alertEl = document.getElementById("alert");
+    const postsEl = document.getElementById("posts");
+    const createForm = document.getElementById("create-form");
+    const createBtn = document.getElementById("create-btn");
+    const refreshBtn = document.getElementById("refresh-btn");
+
+    document.getElementById("logout").addEventListener("click", (e) => {
+      e.preventDefault();
+      logout();
+    });
+
+    function renderPosts(posts) {
+      if (!posts || posts.length === 0) {
+        postsEl.innerHTML = '<div class="empty">No posts yet.</div>';
+        return;
+      }
+      postsEl.innerHTML = posts
+        .map(
+          (p) => `
+          <article class="card" data-id="${p.id}">
+            <h3 class="card-title" data-field="title">${escapeHtml(p.title)}</h3>
+            <div class="card-meta">by ${escapeHtml(p.username || "unknown")} · #${p.id}</div>
+            <div class="card-content" data-field="content">${escapeHtml(p.content)}</div>
+            <div class="card-actions">
+              <button data-action="edit">Edit</button>
+              <button class="danger" data-action="delete">Delete</button>
+            </div>
+          </article>`
+        )
+        .join("");
+    }
+
+    async function loadPosts() {
+      hideAlert(alertEl);
+      try {
+        const posts = await api.listPosts();
+        renderPosts(posts);
+      } catch (err) {
+        showAlert(alertEl, err.message);
+      }
+    }
+
+    createForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert(alertEl);
+      createBtn.disabled = true;
+      try {
+        await api.createPost(
+          document.getElementById("title").value,
+          document.getElementById("content").value
+        );
+        createForm.reset();
+        await loadPosts();
+      } catch (err) {
+        showAlert(alertEl, err.message);
+      } finally {
+        createBtn.disabled = false;
+      }
+    });
+
+    refreshBtn.addEventListener("click", loadPosts);
+
+    postsEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const card = btn.closest(".card");
+      const id = card.dataset.id;
+      const action = btn.dataset.action;
+
+      if (action === "delete") {
+        if (!confirm("Delete this post?")) return;
+        try {
+          await api.deletePost(id);
+          await loadPosts();
+        } catch (err) {
+          showAlert(alertEl, err.message);
+        }
+      } else if (action === "edit") {
+        const titleEl = card.querySelector('[data-field="title"]');
+        const contentEl = card.querySelector('[data-field="content"]');
+        const newTitle = prompt("Title", titleEl.textContent);
+        if (newTitle === null) return;
+        const newContent = prompt("Content", contentEl.textContent);
+        if (newContent === null) return;
+        try {
+          await api.updatePost(id, newTitle, newContent);
+          await loadPosts();
+        } catch (err) {
+          showAlert(alertEl, err.message);
+        }
+      }
+    });
+
+    loadPosts();
+  </script>
+</body>
+</html>

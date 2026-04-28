@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — Echo Demo</title>
+  <link rel="stylesheet" href="/ui/assets/style.css" />
+</head>
+<body>
+  <div class="auth-container">
+    <h1>Register</h1>
+    <div id="alert" class="alert"></div>
+    <form id="register-form">
+      <div class="form-group">
+        <label for="name">Name</label>
+        <input id="name" type="text" required />
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" type="email" required />
+      </div>
+      <div class="form-group">
+        <label for="password">Password (min 8)</label>
+        <input id="password" type="password" required minlength="8" />
+      </div>
+      <button type="submit" id="submit-btn">Create account</button>
+    </form>
+    <p class="muted" style="margin-top:16px;">
+      Already registered? <a class="text-link" href="/ui/login.html">Sign in</a>
+    </p>
+  </div>
+
+  <script src="/ui/assets/api.js"></script>
+  <script>
+    const form = document.getElementById("register-form");
+    const alertEl = document.getElementById("alert");
+    const btn = document.getElementById("submit-btn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert(alertEl);
+      btn.disabled = true;
+      try {
+        await api.register(
+          document.getElementById("name").value,
+          document.getElementById("email").value,
+          document.getElementById("password").value
+        );
+        showAlert(alertEl, "Account created. Redirecting to login…", "success");
+        setTimeout(() => (window.location.href = "/ui/login.html"), 1200);
+      } catch (err) {
+        showAlert(alertEl, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
